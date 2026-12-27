@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menù Pizze</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display (serif editoriale) + Inter (corpo pulito) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FBF8F3',
+            parchment: '#F5EFE6',
+            paper: '#FFFFFF',
+            rule: '#E4DACB',
+            ruleDark: '#CBBBA4',
+            tomato: '#B84327',
+            tomatoDark: '#96341C',
+            tomatoSoft: '#F6E5DF',
+            basil: '#325C43',
+            basilSoft: '#E7F0EA',
+            creamBadge: '#F2EAE0',
+            ink: '#241E1A',
+            inkSoft: '#5E5349',
+            inkMuted: '#8C7E71',
+          },
+          boxShadow: {
+            paper: '0 8px 30px -10px rgba(36, 30, 26, 0.08)',
+            soft: '0 2px 10px -2px rgba(36, 30, 26, 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FBF8F3;
+      background-image: radial-gradient(rgba(184, 67, 39, 0.025) 1px, transparent 0);
+      background-size: 24px 24px;
+      color: #241E1A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FBF8F3;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6C8B6;
+      border-radius: 9999px;
+    }
+
+    /* Transizione fluida pannello filtri compattabile */
+    .filter-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s ease, opacity 0.24s ease;
+      opacity: 0;
+    }
+    .filter-drawer.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .filter-drawer > div {
+      overflow: hidden;
+    }
+
+    /* Stampa pulita tipo carta del ristorante */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #FFFFFF !important;
+      }
+      .menu-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .menu-item-actions {
+        display: none !important;
+      }
+      .category-section {
+        break-inside: avoid;
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== BARRA SUPERIORE MINIMAL ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-ivory/92 backdrop-blur-md border-b border-rule/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-7 h-7 rounded-full bg-tomato text-white flex items-center justify-center shrink-0 text-xs font-serif font-semibold">M</span>
+        <span class="font-serif font-semibold text-sm sm:text-base text-ink truncate">Menù Pizze</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="openModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-tomato text-white text-xs font-medium hover:bg-tomatoDark transition shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Nuova pizza</span>
+        </button>
+        <button onclick="downloadUpdatedHTML()" title="Scarica un nuovo index.html con le modifiche attuali pronto per GitHub" class="p-2 sm:px-2.5 sm:py-1.5 rounded-full border border-rule bg-paper text-inkSoft hover:text-ink hover:border-ruleDark transition text-xs font-medium inline-flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+          <span class="hidden sm:inline">Scarica HTML</span>
+        </button>
+        <button onclick="exportJSON()" title="Esporta JSON" class="p-2 sm:px-2.5 sm:py-1.5 rounded-full border border-rule bg-paper text-inkSoft hover:text-ink hover:border-ruleDark transition text-xs font-medium inline-flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="hidden sm:inline">Esporta</span>
+        </button>
+        <label title="Importa JSON" class="p-2 sm:px-2.5 sm:py-1.5 rounded-full border border-rule bg-paper text-inkSoft hover:text-ink hover:border-ruleDark transition text-xs font-medium inline-flex items-center gap-1 cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="hidden sm:inline">Importa</span>
+          <input type="file" id="fileImport" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+        <button onclick="openResetModal()" title="Ripristina elenco originale" class="p-2 sm:px-2.5 sm:py-1.5 rounded-full border border-rule bg-paper text-inkMuted hover:text-tomato hover:border-tomato/40 transition text-xs font-medium inline-flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="hidden md:inline">Ripristina</span>
+        </button>
+        <button onclick="window.print()" title="Stampa carta del menù" class="hidden sm:inline-flex p-2 rounded-full border border-rule bg-paper text-inkSoft hover:text-ink hover:border-ruleDark transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FOGLIO DEL MENÙ ==================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
+    <div class="menu-sheet bg-paper border border-rule rounded-2xl shadow-paper px-5 sm:px-10 md:px-14 py-8 sm:py-12">
+
+      <!-- Testata editoriale -->
+      <div class="text-center pb-7 mb-6 border-b border-rule relative">
+        <h1 class="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-ink leading-tight">
+          Menù Pizze
+        </h1>
+      </div>
+
+      <!-- ==================== BARRA FILTRI COMPATTABILE ==================== -->
+      <section class="no-print mb-8">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-parchment/70 border border-rule rounded-xl px-3.5 py-2.5">
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-4 h-4 text-inkMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Cerca pizza, ingrediente o nota..."
+              class="w-full pl-9 pr-3 py-1.5 rounded-lg bg-paper border border-rule/80 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-tomato/60 focus:ring-2 focus:ring-tomato/15 transition"
+            />
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+            <span id="resultsSummary" class="text-xs text-inkSoft font-medium whitespace-nowrap">49 pizze</span>
+
+            <button
+              id="btnToggleFilters"
+              onclick="toggleFilterDrawer()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ruleDark/70 bg-paper text-ink text-xs font-semibold hover:border-tomato hover:text-tomato transition"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+              <span>Filtri &amp; Ingredienti</span>
+              <span id="filterBadgeCount" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-tomato text-white text-[10px] font-bold">0</span>
+              <svg id="filterChevron" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Riga chip filtri attivi -->
+        <div id="activeFiltersBar" class="hidden flex-wrap items-center gap-1.5 mt-2.5 px-1"></div>
+
+        <!-- Pannello completo espandibile (chiuso di default) -->
+        <div id="filterDrawer" class="filter-drawer">
+          <div>
+            <div class="mt-3 p-4 sm:p-5 bg-parchment/50 border border-rule rounded-xl space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label for="categoryFilter" class="block text-[11px] uppercase tracking-wider font-semibold text-inkMuted mb-1">Sezione del menù</label>
+                  <select id="categoryFilter" class="w-full px-3 py-2 rounded-lg bg-paper border border-rule text-sm text-ink focus:outline-none focus:border-tomato/60">
+                    <option value="ALL">Tutte le categorie</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="baseFilter" class="block text-[11px] uppercase tracking-wider font-semibold text-inkMuted mb-1">Base della pizza</label>
+                  <select id="baseFilter" class="w-full px-3 py-2 rounded-lg bg-paper border border-rule text-sm text-ink focus:outline-none focus:border-tomato/60">
+                    <option value="ALL">Tutte le basi</option>
+                    <option value="Rossa">Rossa (sugo)</option>
+                    <option value="Bianca">Bianca</option>
+                    <option value="Pesto">Pesto</option>
+                    <option value="Crema">Crema</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider font-semibold text-inkMuted mb-1">Logica multi-ingrediente</label>
+                  <div class="flex rounded-lg border border-rule overflow-hidden bg-paper">
+                    <button id="modeAND" onclick="setFilterMode('AND')" class="flex-1 py-2 text-xs font-semibold transition bg-ink text-white">E (tutti)</button>
+                    <button id="modeOR" onclick="setFilterMode('OR')" class="flex-1 py-2 text-xs font-semibold transition text-inkSoft hover:bg-parchment">O (almeno uno)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-rule/80">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] uppercase tracking-wider font-semibold text-inkMuted">Seleziona ingredienti</span>
+                  <button onclick="clearAllFilters()" class="text-xs font-medium text-tomato hover:underline">Pulisci tutto</button>
+                </div>
+                <div id="ingredientChips" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CORPO DEL MENÙ ==================== -->
+      <div id="menuContainer" class="space-y-10"></div>
+
+      <!-- Piè di carta -->
+      <div class="mt-12 pt-6 border-t border-rule text-center text-xs text-inkMuted flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span class="font-serif italic">Clicca su qualsiasi ingrediente dentro una pizza per filtrare rapidamente la carta.</span>
+        <span class="no-print">Salvataggio automatico nel browser (localStorage)</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MODALE AGGIUNGI / MODIFICA ==================== -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/45 backdrop-blur-xs p-4">
+    <div class="bg-paper border border-rule rounded-2xl shadow-xl max-w-lg w-full p-6 animate-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-rule">
+        <h2 id="modalTitle" class="font-serif text-xl font-semibold text-ink">Nuova pietanza</h2>
+        <button onclick="closeModal()" class="p-1.5 rounded-full text-inkMuted hover:bg-parchment hover:text-ink transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="pizzaForm" class="space-y-4 text-sm">
+        <input type="hidden" id="pizzaId" />
+        <div>
+          <label for="pizzaName" class="block text-xs font-semibold text-inkSoft mb-1">Nome pizza / pietanza *</label>
+          <input id="pizzaName" type="text" required placeholder="Es. Diavola 3.0" class="w-full px-3 py-2 rounded-lg border border-rule bg-white focus:outline-none focus:border-tomato/60 focus:ring-2 focus:ring-tomato/15" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pizzaCategory" class="block text-xs font-semibold text-inkSoft mb-1">Categoria *</label>
+            <select id="pizzaCategory" required class="w-full px-3 py-2 rounded-lg border border-rule bg-white focus:outline-none focus:border-tomato/60"></select>
+          </div>
+          <div>
+            <label for="pizzaBase" class="block text-xs font-semibold text-inkSoft mb-1">Base *</label>
+            <select id="pizzaBase" required class="w-full px-3 py-2 rounded-lg border border-rule bg-white focus:outline-none focus:border-tomato/60">
+              <option value="Rossa">Rossa</option>
+              <option value="Bianca">Bianca</option>
+              <option value="Pesto">Pesto</option>
+              <option value="Crema">Crema</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="pizzaIngredients" class="block text-xs font-semibold text-inkSoft mb-1">Ingredienti (separati da virgola) *</label>
+          <input id="pizzaIngredients" type="text" required placeholder="Es. Sugo, Salsiccia piccante, Nduja, Burrata" class="w-full px-3 py-2 rounded-lg border border-rule bg-white focus:outline-none focus:border-tomato/60 focus:ring-2 focus:ring-tomato/15" />
+        </div>
+        <div>
+          <label for="pizzaNotes" class="block text-xs font-semibold text-inkSoft mb-1">Varianti / Note di prova</label>
+          <textarea id="pizzaNotes" rows="3" placeholder="Es. In alternativa olive taggiasche o cipolle caramellate..." class="w-full px-3 py-2 rounded-lg border border-rule bg-white focus:outline-none focus:border-tomato/60 focus:ring-2 focus:ring-tomato/15"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-rule">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-full border border-rule text-xs font-semibold text-inkSoft hover:bg-parchment transition">Annulla</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-tomato text-white text-xs font-semibold hover:bg-tomatoDark transition shadow-sm">Salva nel menù</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE CONFERMA (ELIMINA / RESET) ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/45 backdrop-blur-xs p-4">
+    <div class="bg-paper border border-rule rounded-2xl shadow-xl max-w-sm w-full p-6 animate-in">
+      <h3 id="confirmTitle" class="font-serif text-lg font-semibold text-ink mb-2">Conferma</h3>
+      <p id="confirmText" class="text-sm text-inkSoft mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-full border border-rule text-xs font-semibold text-inkSoft hover:bg-parchment transition">Annulla</button>
+        <button id="confirmActionBtn" class="px-4 py-2 rounded-full bg-tomato text-white text-xs font-semibold hover:bg-tomatoDark transition shadow-sm">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-ink text-ivory text-xs font-medium px-4 py-2.5 rounded-full shadow-lg animate-in">
+    <span id="toastMsg">Fatto</span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = "menu_pizze_marco_v3";
+
+    const CATEGORIES = [
+      { id: "classiche", label: "Classiche", icon: "🍕" },
+      { id: "terra", label: "Terra", icon: "🍄" },
+      { id: "mare", label: "Mare", icon: "🐟" },
+      { id: "autunno_inverno", label: "Autunno / Inverno", icon: "🍂" },
+      { id: "primavera_estate", label: "Primavera / Estate", icon: "🌿" },
+      { id: "speciali", label: "Speciali", icon: "✨" },
+      { id: "piccanti", label: "Piccanti", icon: "🌶️" },
+      { id: "altro", label: "Altre Pietanze", icon: "🍽️" }
+    ];
+
+    const DEFAULT_PIZZAS = [
+      // Classiche
+      {
+        id: "c1", name: "Margherita", category: "classiche", base: "Rossa",
+        ingredients: ["Sugo", "Fior di latte", "Basilico", "Olio EVO"], notes: ""
+      },
+      {
+        id: "c2", name: "Marinara", category: "classiche", base: "Rossa",
+        ingredients: ["Sugo", "Aglio", "Origano", "Olio EVO"], notes: ""
+      },
+      {
+        id: "c3", name: "Provola e pepe", category: "classiche", base: "Bianca",
+        ingredients: ["Provola", "Pepe"], notes: ""
+      },
+      {
+        id: "c4", name: "Parmigiana", category: "classiche", base: "Rossa",
+        ingredients: ["Sugo", "Fior di latte", "Melanzane fritte", "Grana / Parmigiano"],
+        notes: "Melanzane fritte o arrosto."
+      },
+      {
+        id: "c5", name: "Prosciutto e Funghi", category: "classiche", base: "Rossa",
+        ingredients: ["Sugo", "Fior di latte", "Prosciutto cotto", "Funghi champignon"], notes: ""
+      },
+      {
+        id: "c6", name: "4 Formaggi", category: "classiche", base: "Bianca",
+        ingredients: ["Fior di latte", "Gorgonzola", "Pecorino stagionato", "Grana / Parmigiano"], notes: ""
+      },
+      {
+        id: "c7", name: "Capricciosa", category: "classiche", base: "Rossa",
+        ingredients: ["Sugo", "Carciofi", "Salame", "Prosciutto cotto", "Funghi champignon", "Olive taggiasche"],
+        notes: "Carciofi freschi."
+      },
+
+      // Terra
+      {
+        id: "t1", name: "Pleurotus, Speck e Provola", category: "terra", base: "Bianca",
+        ingredients: ["Funghi pleurotus", "Funghi champignon", "Speck", "Provola"], notes: ""
+      },
+      {
+        id: "t2", name: "Funghi Arrosto e Salsiccia", category: "terra", base: "Bianca",
+        ingredients: ["Funghi pleurotus", "Funghi misti", "Salsiccia fresca", "Rosmarino"],
+        notes: "Funghi pleurotus o misti arrosto."
+      },
+      {
+        id: "t3", name: "Porcellina", category: "terra", base: "Bianca",
+        ingredients: ["Funghi porcini", "Guanciale", "Provolone piccante", "Provola affumicata"],
+        notes: "Con provolone o provola affumicata."
+      },
+      {
+        id: "t4", name: "Porcella", category: "terra", base: "Bianca",
+        ingredients: ["Funghi porcini", "Porchetta", "Provolone piccante", "Provola affumicata"],
+        notes: "Con provolone o provola affumicata."
+      },
+      {
+        id: "t5", name: "Tartufo & Mortadella", category: "terra", base: "Bianca",
+        ingredients: ["Olio al tartufo", "Fior di latte", "Pomodorini", "Mortadella", "Stracciatella affumicata", "Pepe", "Tartufo a scaglie"],
+        notes: "Tartufo a scaglie finale."
+      },
+      {
+        id: "t6", name: "Gorgonzola, Speck e Noci", category: "terra", base: "Bianca",
+        ingredients: ["Gorgonzola", "Speck", "Noci"], notes: ""
+      },
+      {
+        id: "t7", name: "Salsiccia, Provolone e Cipolla", category: "terra", base: "Rossa",
+        ingredients: ["Sugo", "Salsiccia fresca", "Fior di latte", "Provolone piccante", "Cipolla rossa"],
+        notes: "Da provare variante con gorgonzola al posto del provolone. Cipolla rossa sottile o caramellata."
+      },
+      {
+        id: "t8", name: "Salsiccia, Provolone e Cipolla Caramellata", category: "terra", base: "Bianca",
+        ingredients: ["Salsiccia fresca", "Provolone piccante", "Cipolla caramellata"],
+        notes: "In alternativa cipolla rossa."
+      },
+      {
+        id: "t9", name: "Provola, Porchetta e Cipolle", category: "terra", base: "Bianca",
+        ingredients: ["Provola", "Pepe", "Porchetta", "Cipolla caramellata"], notes: ""
+      },
+      {
+        id: "t10", name: "Cipolla Caramellata & Guanciale", category: "terra", base: "Bianca",
+        ingredients: ["Cipolla caramellata", "Pecorino stagionato", "Guanciale", "Pecorino grattugiato", "Pepe"],
+        notes: "Pecorino a scaglie + grattugiato; guanciale croccante sbriciolato."
+      },
+
+      // Mare
+      {
+        id: "m1", name: "Carciofi, Bufala e Bottarga", category: "mare", base: "Bianca",
+        ingredients: ["Carciofi", "Bufala", "Bottarga"], notes: ""
+      },
+      {
+        id: "m2", name: "Mare & Monti Croccante", category: "mare", base: "Bianca",
+        ingredients: ["Melanzane grigliate", "Stracciatella", "Gamberi sfumati", "Guanciale"],
+        notes: "Melanzane grigliate o fritte; guanciale croccante."
+      },
+      {
+        id: "m3", name: "Salmofortina", category: "mare", base: "Pesto",
+        ingredients: ["Pesto", "Salmone affumicato", "Pomodorini", "Stracciatella", "Crumble carasau", "Uova di lompo"],
+        notes: "Salmone marinato con pepe e lime."
+      },
+      {
+        id: "m4", name: "Tonno & Nduja", category: "mare", base: "Rossa",
+        ingredients: ["Sugo", "Nduja", "Tonno", "Cipolla caramellata", "Bufala", "Olive taggiasche"],
+        notes: "Crema di peperoncino/nduja; olive taggiasche opzionali."
+      },
+      {
+        id: "m5", name: "Pasqua", category: "mare", base: "Bianca",
+        ingredients: ["Stracciatella", "Limone", "Tonno", "Olive taggiasche", "Capperi", "Origano"],
+        notes: "Stracciatella o bufala; limone succo e zest."
+      },
+      {
+        id: "m6", name: "Tonno Caprese", category: "mare", base: "Bianca",
+        ingredients: ["Pomodorini", "Fior di latte", "Bufala", "Olive taggiasche", "Origano", "Tonno"],
+        notes: "Filetti di tonno; fior di latte o bufala."
+      },
+      {
+        id: "m7", name: "Carlofortina", category: "mare", base: "Pesto",
+        ingredients: ["Pesto", "Fior di latte", "Tonno", "Pomodorini"], notes: ""
+      },
+
+      // Autunno / Inverno
+      {
+        id: "ai1", name: "Gorgonzucca", category: "autunno_inverno", base: "Crema",
+        ingredients: ["Crema di zucca", "Gorgonzola piccante", "Funghi pleurotus", "Salsiccia fresca", "Pancetta tesa"],
+        notes: "Funghi misti o pleurotus. In alternativa solo speck + noci eventuali."
+      },
+      {
+        id: "ai2", name: "Halloween", category: "autunno_inverno", base: "Crema",
+        ingredients: ["Crema di zucca", "Provola", "Provolone piccante", "Salsiccia fresca", "Rosmarino"],
+        notes: "Provola o provolone piccante."
+      },
+      {
+        id: "ai3", name: "Gorgonzucca Smoked", category: "autunno_inverno", base: "Crema",
+        ingredients: ["Crema di zucca", "Provola", "Pancetta affumicata", "Nduja"],
+        notes: "Da valutare aggiunta di nduja."
+      },
+      {
+        id: "ai4", name: "Gorgonzola, Radicchio e Noci", category: "autunno_inverno", base: "Bianca",
+        ingredients: ["Gorgonzola", "Radicchio", "Noci"], notes: ""
+      },
+
+      // Primavera / Estate
+      {
+        id: "pe1", name: "Fiori di Zucca, Bufala e Pancetta", category: "primavera_estate", base: "Bianca",
+        ingredients: ["Fiori di zucca", "Bufala", "Provolone piccante", "Pancetta affumicata"],
+        notes: "Pancetta affumicata rosolata o tesa fresca. Testare cipolle caramellate, meglio senza."
+      },
+      {
+        id: "pe2", name: "Caprese con Crudo / Coppa", category: "primavera_estate", base: "Bianca",
+        ingredients: ["Pomodorini", "Rucola", "Stracciatella", "Bufala", "Pancetta coppata", "Prosciutto crudo", "Origano"],
+        notes: "Pomodorini conditi. Stracciatella o ciliegine di bufala; coppa, pancetta coppata o crudo."
+      },
+      {
+        id: "pe3", name: "Asparagi, Pecorino e Guanciale", category: "primavera_estate", base: "Bianca",
+        ingredients: ["Asparagi", "Pecorino stagionato", "Guanciale"], notes: ""
+      },
+      {
+        id: "pe4", name: "Asparagi, Pecorino e Salsiccia", category: "primavera_estate", base: "Bianca",
+        ingredients: ["Asparagi", "Pecorino stagionato", "Salsiccia fresca"], notes: ""
+      },
+      {
+        id: "pe5", name: "Crudo / Coppa e Burrata", category: "primavera_estate", base: "Rossa",
+        ingredients: ["Sugo", "Prosciutto crudo", "Bufala", "Burrata", "Pomodorini", "Origano", "Basilico"],
+        notes: "Disponibile rossa o bianca; crudo o coppa, bufala o burrata."
+      },
+      {
+        id: "pe6", name: "Rucola, Pomodorini e Crudo", category: "primavera_estate", base: "Bianca",
+        ingredients: ["Rucola", "Pomodorini", "Prosciutto crudo", "Burrata", "Bufala"],
+        notes: "Burrata o bufala."
+      },
+      {
+        id: "pe7", name: "Pesto, Melanzane e Salsiccia", category: "primavera_estate", base: "Pesto",
+        ingredients: ["Pesto", "Provola", "Melanzane grigliate", "Salsiccia fresca", "Grana / Parmigiano"], notes: ""
+      },
+
+      // Speciali
+      {
+        id: "s1", name: "Purpuzza & Stracciatella", category: "speciali", base: "Rossa",
+        ingredients: ["Sugo", "Formaggi grattugiati", "Purpuzza / Salsiccia fresca", "Stracciatella", "Olio EVO", "Basilico"],
+        notes: "Purpuzza rosolata con peperoncino."
+      },
+      {
+        id: "s2", name: "Parmigiana 3.0", category: "speciali", base: "Rossa",
+        ingredients: ["Fior di latte", "Provola", "Purpuzza / Salsiccia fresca", "Melanzane fritte", "Sugo", "Origano", "Grana / Parmigiano"],
+        notes: "Purpuzza sbriciolata rosolata. Da valutare basilico al posto/insieme a origano."
+      },
+      {
+        id: "s3", name: "Campidanese", category: "speciali", base: "Rossa",
+        ingredients: ["Sugo", "Salsiccia fresca", "Pecorino stagionato", "Basilico"],
+        notes: "Basilico in cottura."
+      },
+      {
+        id: "s4", name: "Sardoligure", category: "speciali", base: "Pesto",
+        ingredients: ["Pesto", "Salsiccia fresca", "Pecorino stagionato"], notes: ""
+      },
+      {
+        id: "s5", name: "Mortadella, Stracciatella e Pistacchio", category: "speciali", base: "Bianca",
+        ingredients: ["Mortadella", "Stracciatella", "Pistacchio"], notes: ""
+      },
+      {
+        id: "s6", name: "12 Settembre", category: "speciali", base: "Bianca",
+        ingredients: ["Salame", "Bufala", "Cavolo viola marinato", "Mortadella"],
+        notes: "Cavolo viola marinato con aceto, sale e olio."
+      },
+      {
+        id: "s7", name: "Tilde", category: "speciali", base: "Rossa",
+        ingredients: ["Sugo", "Prosciutto cotto", "Provolone piccante", "Salame", "Pomodorini", "Origano"],
+        notes: "Poco sugo."
+      },
+      {
+        id: "s8", name: "Sarda", category: "speciali", base: "Rossa",
+        ingredients: ["Sugo", "Salsiccia secca", "Pecorino stagionato", "Olive taggiasche"],
+        notes: "Olive opzionali."
+      },
+      {
+        id: "s9", name: "Gricia", category: "speciali", base: "Bianca",
+        ingredients: ["Guanciale", "Pecorino grattugiato", "Pepe", "Fior di latte"], notes: ""
+      },
+      {
+        id: "s10", name: "Amatriciana", category: "speciali", base: "Rossa",
+        ingredients: ["Sugo", "Guanciale", "Pecorino grattugiato", "Pepe"], notes: ""
+      },
+
+      // Piccanti
+      {
+        id: "pi1", name: "Diavola", category: "piccanti", base: "Rossa",
+        ingredients: ["Sugo", "Fior di latte", "Salsiccia piccante"], notes: ""
+      },
+      {
+        id: "pi2", name: "Fior di Diavola", category: "piccanti", base: "Crema",
+        ingredients: ["Ricotta", "Nduja", "Salsiccia secca", "Fiori di zucca", "Provola"],
+        notes: "Crema di ricotta e nduja; salsiccia secca/piccante."
+      },
+      {
+        id: "pi3", name: "Sardocalabra", category: "piccanti", base: "Bianca",
+        ingredients: ["Pecorino stagionato", "Salsiccia secca", "Nduja", "Olive taggiasche"], notes: ""
+      },
+      {
+        id: "pi4", name: "Diavola 3.0", category: "piccanti", base: "Rossa",
+        ingredients: ["Sugo", "Salsiccia piccante", "Nduja", "Burrata", "Olive taggiasche", "Cipolla caramellata"],
+        notes: "Olive taggiasche e/o cipolle caramellate opzionali."
+      },
+      {
+        id: "pi5", name: "Fiordicotto & Nduja", category: "piccanti", base: "Pesto",
+        ingredients: ["Pesto", "Fior di latte", "Prosciutto cotto", "Fiori di zucca", "Bufala", "Nduja"],
+        notes: "Da valutare se confermare la base pesto."
+      },
+      {
+        id: "pi6", name: "Gorgone", category: "piccanti", base: "Rossa",
+        ingredients: ["Sugo", "Fior di latte", "Gorgonzola", "Salsiccia piccante", "Cipolla rossa"],
+        notes: "Cipolla rossa tagliata sottile."
+      }
+    ];
+
+    let pizzas = [];
+    let selectedIngredients = new Set();
+    let filterMode = "AND";
+    let isDrawerOpen = false;
+
+    const BASE_CLASSES = {
+      Rossa: "bg-tomatoSoft text-tomatoDark border-tomato/20",
+      Bianca: "bg-creamBadge text-inkSoft border-ruleDark/40",
+      Pesto: "bg-basilSoft text-basil border-basil/25",
+      Crema: "bg-amber-50 text-amber-800 border-amber-200/80"
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[m]));
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            pizzas = parsed;
+            return;
+          }
+        }
+      } catch (e) { console.warn(e); }
+      pizzas = JSON.parse(JSON.stringify(DEFAULT_PIZZAS));
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pizzas));
+      } catch (e) { console.warn(e); }
+    }
+
+    function populateCategorySelects() {
+      const catFilter = document.getElementById("categoryFilter");
+      const catModal = document.getElementById("pizzaCategory");
+      catFilter.innerHTML = `<option value="ALL">Tutte le categorie</option>`;
+      catModal.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        catFilter.insertAdjacentHTML("beforeend", `<option value="${cat.id}">${cat.icon} ${escapeHtml(cat.label)}</option>`);
+        catModal.insertAdjacentHTML("beforeend", `<option value="${cat.id}">${cat.icon} ${escapeHtml(cat.label)}</option>`);
+      });
+    }
+
+    function toggleFilterDrawer() {
+      isDrawerOpen = !isDrawerOpen;
+      const drawer = document.getElementById("filterDrawer");
+      const chevron = document.getElementById("filterChevron");
+      drawer.classList.toggle("open", isDrawerOpen);
+      chevron.style.transform = isDrawerOpen ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    function setFilterMode(mode) {
+      filterMode = mode;
+      const btnAND = document.getElementById("modeAND");
+      const btnOR = document.getElementById("modeOR");
+      if (mode === "AND") {
+        btnAND.className = "flex-1 py-2 text-xs font-semibold transition bg-ink text-white";
+        btnOR.className = "flex-1 py-2 text-xs font-semibold transition text-inkSoft hover:bg-parchment";
+      } else {
+        btnOR.className = "flex-1 py-2 text-xs font-semibold transition bg-ink text-white";
+        btnAND.className = "flex-1 py-2 text-xs font-semibold transition text-inkSoft hover:bg-parchment";
+      }
+      renderMenu();
+    }
+
+    function toggleIngredient(ingLabel) {
+      const key = ingLabel.trim().toLowerCase();
+      if (selectedIngredients.has(key)) selectedIngredients.delete(key);
+      else selectedIngredients.add(key);
+      renderChips();
+      renderActiveFiltersBar();
+      renderMenu();
+    }
+
+    function getAllIngredients() {
+      const map = new Map();
+      pizzas.forEach(p => {
+        (p.ingredients || []).forEach(ing => {
+          const clean = ing.trim();
+          if (!clean) return;
+          const key = clean.toLowerCase();
+          if (!map.has(key)) map.set(key, { label: clean, count: 0 });
+          map.get(key).count++;
+        });
+      });
+      return Array.from(map.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "it"));
+    }
+
+    function renderChips() {
+      const list = getAllIngredients();
+      const container = document.getElementById("ingredientChips");
+      container.innerHTML = list.map(item => {
+        const key = item.label.toLowerCase();
+        const isActive = selectedIngredients.has(key);
+        return `
+          <button
+            type="button"
+            onclick="toggleIngredient('${escapeHtml(item.label).replace(/'/g, "\\'")}')"
+            class="px-2.5 py-1 rounded-full text-xs border transition ${
+              isActive
+                ? 'bg-tomato text-white border-tomato font-semibold shadow-xs'
+                : 'bg-paper text-inkSoft border-rule hover:border-tomato/60 hover:text-ink'
+            }"
+          >
+            ${escapeHtml(item.label)} <span class="opacity-65 text-[10px]">${item.count}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderActiveFiltersBar() {
+      const bar = document.getElementById("activeFiltersBar");
+      const badge = document.getElementById("filterBadgeCount");
+      const cat = document.getElementById("categoryFilter").value;
+      const base = document.getElementById("baseFilter").value;
+      const chips = [];
+
+      if (cat !== "ALL") {
+        const cObj = CATEGORIES.find(c => c.id === cat);
+        chips.push({
+          label: `${cObj ? cObj.label : cat}`,
+          onRemove: `document.getElementById('categoryFilter').value='ALL';renderActiveFiltersBar();renderMenu();`
+        });
+      }
+      if (base !== "ALL") {
+        chips.push({
+          label: `Base ${base}`,
+          onRemove: `document.getElementById('baseFilter').value='ALL';renderActiveFiltersBar();renderMenu();`
+        });
+      }
+      selectedIngredients.forEach(key => {
+        const found = getAllIngredients().find(i => i.label.toLowerCase() === key);
+        const label = found ? found.label : key;
+        chips.push({
+          label,
+          onRemove: `toggleIngredient('${escapeHtml(label).replace(/'/g, "\\'")}')`
+        });
+      });
+
+      const totalCount = chips.length;
+      if (totalCount > 0) {
+        badge.textContent = totalCount;
+        badge.classList.remove("hidden");
+        bar.classList.remove("hidden");
+        bar.classList.add("flex");
+        bar.innerHTML =
+          `<span class="text-[11px] uppercase tracking-wider text-inkMuted font-semibold mr-1">Attivi (${filterMode}):</span>` +
+          chips.map(ch => `
+            <span class="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-0.5 rounded-full bg-tomatoSoft text-tomatoDark border border-tomato/25 text-xs font-medium">
+              ${escapeHtml(ch.label)}
+              <button onclick="${ch.onRemove}" class="w-4 h-4 rounded-full hover:bg-tomato/20 flex items-center justify-center transition" title="Rimuovi filtro">×</button>
+            </span>
+          `).join("") +
+          `<button onclick="clearAllFilters()" class="ml-1 text-xs text-inkMuted hover:text-tomato underline">Pulisci</button>`;
+      } else {
+        badge.classList.add("hidden");
+        bar.classList.add("hidden");
+        bar.classList.remove("flex");
+        bar.innerHTML = "";
+      }
+    }
+
+    function matchesFilters(p) {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const base = document.getElementById("baseFilter").value;
+
+      if (cat !== "ALL" && p.category !== cat) return false;
+      if (base !== "ALL" && p.base !== base) return false;
+
+      const pIngs = (p.ingredients || []).map(i => i.toLowerCase());
+      if (selectedIngredients.size > 0) {
+        const sel = Array.from(selectedIngredients);
+        if (filterMode === "AND" && !sel.every(s => pIngs.includes(s))) return false;
+        if (filterMode === "OR" && !sel.some(s => pIngs.includes(s))) return false;
+      }
+
+      if (q) {
+        const hay = [p.name, p.notes || "", p.base, ...(p.ingredients || [])].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function renderMenu() {
+      const filtered = pizzas.filter(matchesFilters);
+      const summary = document.getElementById("resultsSummary");
+      summary.textContent = filtered.length === pizzas.length
+        ? `${pizzas.length} pizze`
+        : `${filtered.length} di ${pizzas.length} pizze`;
+
+      const container = document.getElementById("menuContainer");
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-14 px-6 border border-dashed border-ruleDark/60 rounded-2xl bg-parchment/30">
+            <p class="font-serif text-xl text-ink mb-1">Nessuna pietanza trovata</p>
+            <p class="text-sm text-inkSoft mb-4">Prova a rimuovere qualche ingrediente o cambiare la modalità di filtro da "E" a "O".</p>
+            <button onclick="clearAllFilters()" class="px-4 py-2 rounded-full bg-tomato text-white text-xs font-semibold hover:bg-tomatoDark transition">Mostra tutto il menù</button>
+          </div>
+        `;
+        return;
+      }
+
+      let html = "";
+      CATEGORIES.forEach(cat => {
+        const items = filtered.filter(p => p.category === cat.id);
+        if (items.length === 0) return;
+
+        html += `
+          <section class="category-section">
+            <div class="flex items-baseline justify-between gap-3 pb-2.5 mb-5 border-b border-ink/20">
+              <h2 class="font-serif text-2xl sm:text-[26px] font-semibold text-ink tracking-tight flex items-center gap-2.5">
+                <span class="text-xl">${cat.icon}</span>
+                <span>${escapeHtml(cat.label)}</span>
+              </h2>
+              <span class="text-[11px] uppercase tracking-[0.18em] text-inkMuted font-medium">${items.length} ${items.length === 1 ? 'voce' : 'voci'}</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
+              ${items.map(p => {
+                const badgeCls = BASE_CLASSES[p.base] || BASE_CLASSES.Bianca;
+                return `
+                  <article class="group relative pb-5 border-b border-dotted border-ruleDark/70 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-start justify-between gap-2 mb-1.5">
+                        <h3 class="font-serif text-[18px] sm:text-[19px] font-semibold text-ink leading-snug">
+                          ${escapeHtml(p.name)}
+                        </h3>
+                        <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider font-semibold border ${badgeCls}">
+                            ${escapeHtml(p.base)}
+                          </span>
+                          <div class="menu-item-actions flex items-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150">
+                            <button onclick="openEditModal('${p.id}')" title="Modifica" class="p-1 text-inkMuted hover:text-ink rounded transition">
+                              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                            </button>
+                            <button onclick="confirmDelete('${p.id}')" title="Elimina" class="p-1 text-inkMuted hover:text-tomato rounded transition">
+                              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p class="text-[13.5px] leading-relaxed text-inkSoft">
+                        ${(p.ingredients || []).map((ing, idx) => {
+                          const isSel = selectedIngredients.has(ing.toLowerCase());
+                          const sep = idx < p.ingredients.length - 1 ? `<span class="text-ruleDark mx-1">,</span>` : "";
+                          return `<button
+                            type="button"
+                            onclick="toggleIngredient('${escapeHtml(ing).replace(/'/g, "\\'")}')"
+                            title="Filtra per ${escapeHtml(ing)}"
+                            class="inline text-left rounded px-1 -mx-1 py-0.5 transition cursor-pointer ${
+                              isSel
+                                ? 'bg-tomatoSoft text-tomatoDark font-semibold underline decoration-tomato/50 underline-offset-2'
+                                : 'hover:bg-parchment hover:text-tomatoDark'
+                            }"
+                          >${escapeHtml(ing)}</button>${sep}`;
+                        }).join("")}
+                      </p>
+
+                      ${p.notes && p.notes.trim() ? `
+                        <p class="mt-1.5 font-serif italic text-[13px] text-inkMuted leading-snug">
+                          ${escapeHtml(p.notes)}
+                        </p>
+                      ` : ""}
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          </section>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function clearAllFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("categoryFilter").value = "ALL";
+      document.getElementById("baseFilter").value = "ALL";
+      selectedIngredients.clear();
+      renderChips();
+      renderActiveFiltersBar();
+      renderMenu();
+    }
+
+    function openModal() {
+      document.getElementById("modalTitle").textContent = "Nuova pietanza";
+      document.getElementById("pizzaId").value = "";
+      document.getElementById("pizzaName").value = "";
+      document.getElementById("pizzaCategory").value = CATEGORIES[0].id;
+      document.getElementById("pizzaBase").value = "Rossa";
+      document.getElementById("pizzaIngredients").value = "";
+      document.getElementById("pizzaNotes").value = "";
+      const mb = document.getElementById("modalBackdrop");
+      mb.classList.remove("hidden");
+      mb.classList.add("flex");
+    }
+
+    function openEditModal(id) {
+      const p = pizzas.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("modalTitle").textContent = "Modifica pietanza";
+      document.getElementById("pizzaId").value = p.id;
+      document.getElementById("pizzaName").value = p.name;
+      document.getElementById("pizzaCategory").value = p.category;
+      document.getElementById("pizzaBase").value = p.base;
+      document.getElementById("pizzaIngredients").value = (p.ingredients || []).join(", ");
+      document.getElementById("pizzaNotes").value = p.notes || "";
+      const mb = document.getElementById("modalBackdrop");
+      mb.classList.remove("hidden");
+      mb.classList.add("flex");
+    }
+
+    function closeModal() {
+      const mb = document.getElementById("modalBackdrop");
+      mb.classList.add("hidden");
+      mb.classList.remove("flex");
+    }
+
+    document.getElementById("pizzaForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("pizzaId").value || ("p_" + Date.now());
+      const entry = {
+        id,
+        name: document.getElementById("pizzaName").value.trim(),
+        category: document.getElementById("pizzaCategory").value,
+        base: document.getElementById("pizzaBase").value,
+        ingredients: document.getElementById("pizzaIngredients").value.split(",").map(s => s.trim()).filter(Boolean),
+        notes: document.getElementById("pizzaNotes").value.trim()
+      };
+      const idx = pizzas.findIndex(x => x.id === id);
+      if (idx >= 0) pizzas[idx] = entry;
+      else pizzas.unshift(entry);
+      saveData();
+      closeModal();
+      renderChips();
+      renderActiveFiltersBar();
+      renderMenu();
+      showToast(idx >= 0 ? "Pizza aggiornata" : "Nuova pizza aggiunta al menù");
+    });
+
+    function openConfirmModal(title, text, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmText").textContent = text;
+      const btn = document.getElementById("confirmActionBtn");
+      btn.onclick = () => {
+        onConfirm();
+        closeConfirmModal();
+      };
+      const cm = document.getElementById("confirmModal");
+      cm.classList.remove("hidden");
+      cm.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      const cm = document.getElementById("confirmModal");
+      cm.classList.add("hidden");
+      cm.classList.remove("flex");
+    }
+
+    function confirmDelete(id) {
+      const p = pizzas.find(x => x.id === id);
+      if (!p) return;
+      openConfirmModal(
+        "Eliminare la pizza?",
+        `Vuoi rimuovere "${p.name}" dal menù?`,
+        () => {
+          pizzas = pizzas.filter(x => x.id !== id);
+          saveData();
+          renderChips();
+          renderActiveFiltersBar();
+          renderMenu();
+          showToast("Pizza eliminata");
+        }
+      );
+    }
+
+    function openResetModal() {
+      openConfirmModal(
+        "Ripristinare il menù originale?",
+        "Tutte le modifiche locali non esportate verranno sostituite dalle 49 pizze predefinite.",
+        () => {
+          pizzas = JSON.parse(JSON.stringify(DEFAULT_PIZZAS));
+          saveData();
+          clearAllFilters();
+          showToast("Menù originale ripristinato");
+        }
+      );
+    }
+
+    function downloadUpdatedHTML() {
+      const rawHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const newVersion = "menu_pizze_marco_" + Date.now();
+      const updatedPizzasJson = JSON.stringify(pizzas, null, 2);
+
+      // Ripristina lo stato iniziale chiuso del drawer e svuota i contenitori dinamici per avere un HTML pulito
+      let cleanHtml = rawHtml
+        .replace(/const STORAGE_KEY\s*=\s*"[^"]*";/, `const STORAGE_KEY = "${newVersion}";`)
+        .replace(/const DEFAULT_PIZZAS\s*=\s*\[[\s\S]*?\n\s*\];/, `const DEFAULT_PIZZAS = ${updatedPizzasJson};`)
+        .replace(/(<div id="filterDrawer" class="filter-drawer[^"]*")/, '<div id="filterDrawer" class="filter-drawer"')
+        .replace(/(<div id="menuContainer" class="space-y-10">)[\s\S]*?(<\/div>\s*<!-- Piè di carta -->)/, '$1$2');
+
+      const blob = new Blob([cleanHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Scaricato index.html aggiornato");
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(pizzas, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "menu-pizze-marco.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Menù esportato in JSON");
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data)) throw new Error("Formato non valido");
+          pizzas = data;
+          saveData();
+          clearAllFilters();
+          showToast("Menù importato correttamente!");
+        } catch (err) {
+          showToast("Errore: file JSON non valido");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderMenu);
+    document.getElementById("categoryFilter").addEventListener("change", () => {
+      renderActiveFiltersBar();
+      renderMenu();
+    });
+    document.getElementById("baseFilter").addEventListener("change", () => {
+      renderActiveFiltersBar();
+      renderMenu();
+    });
+    document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modalBackdrop") closeModal();
+    });
+    document.getElementById("confirmModal").addEventListener("click", (e) => {
+      if (e.target.id === "confirmModal") closeConfirmModal();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadData();
+      populateCategorySelects();
+      renderChips();
+      renderActiveFiltersBar();
+      renderMenu();
+    });
+  </script>
+</body>
+</html>
