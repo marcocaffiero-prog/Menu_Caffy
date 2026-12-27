@@ -824,16 +824,6 @@
       }
       document.body.removeChild(textarea);
     }
-        }
-      } catch (e) { console.warn(e); }
-      pizzas = JSON.parse(JSON.stringify(DEFAULT_PIZZAS));
-    }
-
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(pizzas));
-      } catch (e) { console.warn(e); }
-    }
 
     function populateCategorySelects() {
       const catFilter = document.getElementById("categoryFilter");
@@ -1265,45 +1255,6 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showToast("Scaricato index.html pulito (senza filtri/preferiti)");
-    }
-      );
-    }
-
-    function openResetModal() {
-      openConfirmModal(
-        "Ripristinare il menù originale?",
-        "Tutte le modifiche locali non esportate verranno sostituite dalle 49 pizze predefinite.",
-        () => {
-          pizzas = JSON.parse(JSON.stringify(DEFAULT_PIZZAS));
-          saveData();
-          clearAllFilters();
-          showToast("Menù originale ripristinato");
-        }
-      );
-    }
-
-    function downloadUpdatedHTML() {
-      const rawHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-      const newVersion = "menu_pizze_marco_" + Date.now();
-      const updatedPizzasJson = JSON.stringify(pizzas, null, 2);
-
-      // Ripristina lo stato iniziale chiuso del drawer e svuota i contenitori dinamici per avere un HTML pulito
-      let cleanHtml = rawHtml
-        .replace(/const STORAGE_KEY\s*=\s*"[^"]*";/, `const STORAGE_KEY = "${newVersion}";`)
-        .replace(/const DEFAULT_PIZZAS\s*=\s*\[[\s\S]*?\n\s*\];/, `const DEFAULT_PIZZAS = ${updatedPizzasJson};`)
-        .replace(/(<div id="filterDrawer" class="filter-drawer[^"]*")/, '<div id="filterDrawer" class="filter-drawer"')
-        .replace(/(<div id="menuContainer" class="space-y-10">)[\s\S]*?(<\/div>\s*<!-- Piè di carta -->)/, '$1$2');
-
-      const blob = new Blob([cleanHtml], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "index.html";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast("Scaricato index.html aggiornato");
     }
 
     function exportJSON() {
