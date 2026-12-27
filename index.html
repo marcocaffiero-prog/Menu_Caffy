@@ -1224,8 +1224,34 @@
     }
 
     function downloadUpdatedHTML() {
-      const rawHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-      const newVersion = "menu_pizze_marco_" + Date.now();
+      // Clona l'intero documento HTML per non modificare la pagina attuale
+      const docClone = document.documentElement.cloneNode(true);
+
+      // Ripulisce lo stato visivo nel clone (filtri chiusi, ordine nascosto, menù vuoto che si rigenera all'avvio)
+      const menuCont = docClone.querySelector("#menuContainer");
+      if (menuCont) menuCont.innerHTML = "";
+
+      const activeBar = docClone.querySelector("#activeFiltersBar");
+      if (activeBar) {
+        activeBar.className = "hidden flex-wrap items-center gap-1.5 mt-2.5 px-1";
+        activeBar.innerHTML = "";
+      }
+
+      const drawer = docClone.querySelector("#filterDrawer");
+      if (drawer) drawer.className = "filter-drawer";
+
+      const orderBar = docClone.querySelector("#orderBar");
+      if (orderBar) orderBar.classList.add("hidden");
+
+      const orderPanel = docClone.querySelector("#orderDetailsPanel");
+      if (orderPanel) orderPanel.classList.add("hidden");
+
+      const bodyEl = docClone.querySelector("body");
+      if (bodyEl) bodyEl.classList.remove("pb-24");
+
+      const searchInp = docClone.querySelector("#searchInput");
+      if (searchInp) searchInp.setAttribute("value", "");
+
       // Esporta SOLO il catalogo pizze pulito (senza preferiti, ordine o filtri attivi)
       const cleanPizzas = pizzas.map(p => ({
         id: p.id,
@@ -1236,14 +1262,14 @@
         notes: p.notes || ""
       }));
       const updatedPizzasJson = JSON.stringify(cleanPizzas, null, 2);
+      const newVersion = "menu_pizze_marco_" + Date.now();
 
-      let cleanHtml = rawHtml
+      let cleanHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+      cleanHtml = cleanHtml
         .replace(/const STORAGE_KEY\s*=\s*"[^"]*";/, `const STORAGE_KEY = "${newVersion}";`)
-        .replace(/const DEFAULT_PIZZAS\s*=\s*\[[\s\S]*?\n\s*\];/, `const DEFAULT_PIZZAS = ${updatedPizzasJson};`)
-        .replace(/(<div id="filterDrawer" class="filter-drawer[^"]*")/, '<div id="filterDrawer" class="filter-drawer"')
-        .replace(/(<div id="activeFiltersBar" class=")[^"]*("[^>]*>)[\s\S]*?(<\/div>)/, '$1hidden flex-wrap items-center gap-1.5 mt-2.5 px-1$2$3')
-        .replace(/(<div id="menuContainer" class="space-y-10">)[\s\S]*?(\s*<!-- Piè di carta -->)/, '$1</div>\n\n$2')
-        .replace(/(<div id="orderBar" class=")[^"]*(")/, '$1no-print hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-3xl bg-paper/95 backdrop-blur-md border border-ruleDark/70 rounded-2xl shadow-xl overflow-hidden$2');
+        .replace(/const FAVORITES_KEY\s*=\s*"[^"]*";/, `const FAVORITES_KEY = "menu_pizze_fav_${Date.now()}";`)
+        .replace(/const ORDER_KEY\s*=\s*"[^"]*";/, `const ORDER_KEY = "menu_pizze_ord_${Date.now()}";`)
+        .replace(/const DEFAULT_PIZZAS\s*=\s*\[[\s\S]*?\n\s*\];/, `const DEFAULT_PIZZAS = ${updatedPizzasJson};`);
 
       const blob = new Blob([cleanHtml], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1254,7 +1280,7 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast("Scaricato index.html pulito (senza filtri/preferiti)");
+      showToast("Scaricato index.html pulito (con il catalogo aggiornato)");
     }
 
     function exportJSON() {
