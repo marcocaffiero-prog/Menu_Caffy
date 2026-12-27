@@ -1242,7 +1242,7 @@
         .replace(/const DEFAULT_PIZZAS\s*=\s*\[[\s\S]*?\n\s*\];/, `const DEFAULT_PIZZAS = ${updatedPizzasJson};`)
         .replace(/(<div id="filterDrawer" class="filter-drawer[^"]*")/, '<div id="filterDrawer" class="filter-drawer"')
         .replace(/(<div id="activeFiltersBar" class=")[^"]*("[^>]*>)[\s\S]*?(<\/div>)/, '$1hidden flex-wrap items-center gap-1.5 mt-2.5 px-1$2$3')
-        .replace(/(<div id="menuContainer" class="space-y-10">)[\s\S]*?(<\/div>\s*<!-- Piè di carta -->)/, '$1$2')
+        .replace(/(<div id="menuContainer" class="space-y-10">)[\s\S]*?(\s*<!-- Piè di carta -->)/, '$1</div>\n\n$2')
         .replace(/(<div id="orderBar" class=")[^"]*(")/, '$1no-print hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-3xl bg-paper/95 backdrop-blur-md border border-ruleDark/70 rounded-2xl shadow-xl overflow-hidden$2');
 
       const blob = new Blob([cleanHtml], { type: "text/html;charset=utf-8" });
